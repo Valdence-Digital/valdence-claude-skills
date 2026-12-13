@@ -1,0 +1,213 @@
+#!/usr/bin/env bash
+# Check the project addenda convention (see README.md, "Project addenda").
+#
+# An addendum is optional: a skill or an agent reads .claude/skill-addenda/<its name>.md if the file exists, and
+# follows the project's CLAUDE.md otherwise. So a missing addendum is no fault. The convention breaks silently in
+# two ways, and this script finds both:
+#   - in a project, an addendum that no skill or agent reads (renamed skill, typo, a skill that reads none);
+#   - in this repository, a skill or an agent that reads another one's addendum, or whose name differs from the
+#     name its folder or file gives.
+#
+# Usage:
+#   ./check-addenda [DIR]          check the addenda of the project at DIR (default: the current folder) against
+#                                  the skills and agents of the project and of the user
+#   ./check-addenda --repo [DIR]   check the skills and agents of this repository (or of the one at DIR)
+#   ./check-addenda --hook         the project check, for a Claude Code SessionStart hook: prints nothing when all
+#                                  is well, a warning otherwise, and always exits 0; the project is
+#                                  $CLAUDE_PROJECT_DIR, or the current folder
+#   --list                         also list the skills and agents that read an addendum the project does not have
+#   --skills DIR                   the user's skills (default $CLAUDE_SKILLS_DIR, or ~/.claude/skills)
+#   --agents DIR                   the user's agents (default $CLAUDE_AGENTS_DIR, or ~/.claude/agents)
+#
+# Exit: 0 when every check passes, 1 when one fails, 2 on a usage error.
+set -euo pipefail
+
+mode=project
+dir=""
+list=0
+skills_dir="${CLAUDE_SKILLS_DIR:-$HOME/.claude/skills}"
+agents_dir="${CLAUDE_AGENTS_DIR:-$HOME/.claude/agents}"
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --repo) mode=repo ;;
+    --hook) mode=hook ;;
+    --list) list=1 ;;
+    --skills) shift; skills_dir="${1:?--skills needs a folder}" ;;
+    --agents) shift; agents_dir="${1:?--agents needs a folder}" ;;
+    -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -*) echo "check-addenda: unknown option $1 (see --help)" >&2; exit 2 ;;
+    *) [ -z "$dir" ] || { echo "check-addenda: one folder at most (see --help)" >&2; exit 2; }; dir="$1" ;;
+  esac
+  shift
+done
+
+# The `name` of the YAML frontmatter of the file $1, or nothing when it has none.
+frontmatter_name() {
+  awk '{ sub(/\r$/, "") }
+       NR == 1 { if ($0 != "---") exit; next }
+       $0 == "---" { exit }
+       /^name:/ { sub(/^name:[ \t]*/, ""); sub(/[ \t]+$/, ""); gsub(/^["\047]|["\047]$/, ""); print; exit }' "$1"
+}
+
+# The addendum names the file $1 reads: every `skill-addenda/<name>.md` it mentions, one a line, sorted.
+addenda_read() {
+  { grep -o 'skill-addenda/[A-Za-z0-9_.-]*\.md' "$1" || true; } | sed 's#^skill-addenda/##; s#\.md$##' | sort -u
+}
+
+# True when the file $1 reads the addendum named $2.
+reads_addendum() {
+  addenda_read "$1" | grep -qxF -- "$2"
+}
+
+# Print the definitions found in the skill folder $1 and the agent folder $2, one a line:
+# "<name><TAB><kind><TAB><file>", kind being skill or agent. A skill is known by its folder and by its frontmatter
+# name; an agent by its frontmatter name (Claude Code ignores the file name), or its file name when it has none.
+definitions() {
+  local path name fm
+  if [ -d "$1" ]; then
+    for path in "$1"/*/SKILL.md; do
+      [ -f "$path" ] || continue
+      name="$(basename "$(dirname "$path")")"
+      printf '%s\tskill\t%s\n' "$name" "$path"
+      fm="$(frontmatter_name "$path")"
+      [ -z "$fm" ] || [ "$fm" = "$name" ] || printf '%s\tskill\t%s\n' "$fm" "$path"
+    done
+  fi
+  if [ -d "$2" ]; then
+    for path in "$2"/*.md; do
+      [ -f "$path" ] || continue
+      [ "$(basename "$path")" = README.md ] && continue
+      fm="$(frontmatter_name "$path")"
+      printf '%s\tagent\t%s\n' "${fm:-$(basename "$path" .md)}" "$path"
+    done
+  fi
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# --repo: every skill and agent of the repository reads its own addendum, or none.
+# ---------------------------------------------------------------------------------------------------------------
+check_repo() {
+  local repo="${dir:-$(cd "$(dirname "$0")" && pwd -P)}"
+  local failures=0 readers=0 others=0 path name fm read_names other
+
+  [ -d "$repo/skills" ] || [ -d "$repo/agents" ] || {
+    echo "check-addenda: $repo holds no skills/ nor agents/ folder" >&2; exit 2; }
+
+  # $1 kind, $2 expected name, $3 file
+  check_definition() {
+    read_names="$(addenda_read "$3")"
+    if [ -z "$read_names" ]; then others=$((others + 1)); return 0; fi
+    for other in $read_names; do
+      if [ "$other" != "$2" ]; then
+        echo "wrong     $1 $2 reads skill-addenda/$other.md, not skill-addenda/$2.md ($3)"
+        failures=$((failures + 1))
+        return 0
+      fi
+    done
+    readers=$((readers + 1))
+    echo "ok        $1 $2 reads skill-addenda/$2.md"
+  }
+
+  for path in "$repo"/skills/*/SKILL.md; do
+    [ -f "$path" ] || continue
+    name="$(basename "$(dirname "$path")")"
+    fm="$(frontmatter_name "$path")"
+    if [ "$fm" != "$name" ]; then
+      echo "name      skill $name: its frontmatter name is '${fm}', not its folder's name ($path)"
+      failures=$((failures + 1))
+    fi
+    check_definition skill "$name" "$path"
+  done
+
+  for path in "$repo"/agents/*.md; do
+    [ -f "$path" ] || continue
+    name="$(basename "$path" .md)"
+    [ "$name" = README ] && continue
+    fm="$(frontmatter_name "$path")"
+    if [ "$fm" != "$name" ]; then
+      echo "name      agent $name: its frontmatter name is '${fm}', not its file's name ($path)"
+      failures=$((failures + 1))
+    fi
+    check_definition agent "${fm:-$name}" "$path"
+  done
+
+  echo "$readers read their own addendum, $others read none, $failures fault(s)"
+  [ "$failures" -eq 0 ]
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+# project: every addendum of the project is read by a skill or an agent of its name.
+# Prints one line per addendum; returns 1 when one is not read.
+# ---------------------------------------------------------------------------------------------------------------
+check_project() {
+  local project="$1" addenda="$1/.claude/skill-addenda"
+  local defs failures=0 path name matches line kind file found_reader found_any
+
+  if [ ! -d "$addenda" ]; then
+    echo "no .claude/skill-addenda/ in $project: nothing to check"
+    return 0
+  fi
+
+  defs="$(definitions "$project/.claude/skills" "$project/.claude/agents"; definitions "$skills_dir" "$agents_dir")"
+
+  for path in "$addenda"/*; do
+    [ -e "$path" ] || continue
+    name="$(basename "$path")"
+    [ "$name" = README.md ] && continue
+    case "$name" in
+      *.md) name="${name%.md}" ;;
+      *) echo "stray     $name: an addendum is a .md file named after its skill or agent"
+         failures=$((failures + 1)); continue ;;
+    esac
+
+    matches="$(printf '%s\n' "$defs" | awk -F '\t' -v n="$name" '$1 == n')"
+    found_reader=""; found_any=""
+    while IFS="$(printf '\t')" read -r _ kind file; do
+      [ -n "$file" ] || continue
+      found_any="$kind $file"
+      if reads_addendum "$file" "$name"; then found_reader="$kind $file"; break; fi
+    done <<< "$matches"
+
+    if [ -n "$found_reader" ]; then
+      echo "ok        $name.md is read by the ${found_reader%% *} $name (${found_reader#* })"
+    elif [ -n "$found_any" ]; then
+      echo "unread    $name.md: the ${found_any%% *} $name reads no addendum (${found_any#* })"
+      failures=$((failures + 1))
+    else
+      echo "orphan    $name.md: no skill or agent of this name in $project/.claude, $skills_dir or $agents_dir"
+      failures=$((failures + 1))
+    fi
+  done
+
+  if [ "$list" -eq 1 ]; then
+    printf '%s\n' "$defs" | while IFS="$(printf '\t')" read -r name kind file; do
+      [ -n "$file" ] || continue
+      [ -e "$addenda/$name.md" ] && continue
+      reads_addendum "$file" "$name" && echo "none      $kind $name reads skill-addenda/$name.md, which this project does not have"
+    done | sort -u
+  fi
+
+  [ "$failures" -eq 0 ]
+}
+
+case "$mode" in
+  repo)
+    check_repo
+    ;;
+  project)
+    project="${dir:-.}"
+    [ -d "$project" ] || { echo "check-addenda: $project is not a folder" >&2; exit 2; }
+    if check_project "$project"; then exit 0; else exit 1; fi
+    ;;
+  hook)
+    # A SessionStart hook's standard output becomes context of the session: say nothing when all is well.
+    project="${dir:-${CLAUDE_PROJECT_DIR:-.}}"
+    [ -d "$project/.claude/skill-addenda" ] || exit 0
+    if report="$(check_project "$project" 2>&1)"; then exit 0; fi
+    echo "Project addenda check (check-addenda): an addendum that no skill or agent reads is ignored without any error."
+    printf '%s\n' "$report" | grep -v '^ok ' || true
+    echo "Tell the user, and propose to rename the file after its skill or agent, or to remove it."
+    exit 0
+    ;;
+esac

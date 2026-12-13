@@ -7,7 +7,7 @@ what is proper to one project (its paths, helpers, guards, commands) stays in th
 skill reads first.
 
 - [Install](#install)
-- [Project addenda](#project-addenda)
+- [Project addenda](#project-addenda) ([checking them](#checking-the-addenda))
 - [The skills](#the-skills)
 - [The agents](#the-agents)
 - [Adding or changing a skill](#adding-or-changing-a-skill)
@@ -94,6 +94,56 @@ Under `app/(site)/dashboard/`, covered by the proxy's matcher `['/dashboard/:pat
 A project without an addendum still gets the skill; the skill then takes what it needs from `CLAUDE.md`. A rule that
 holds for every project belongs in the skill, not in an addendum.
 
+### Checking the addenda
+
+Claude Code knows nothing of addenda: the skill's own text asks to read the file, so an addendum whose name matches no
+skill — after a skill is renamed, or from a typo — is ignored without any error. A missing addendum is no fault, since
+it is optional. `check-addenda` finds what is:
+
+```bash
+/path/to/valdence-claude-skills/check-addenda            # from the root of a project
+/path/to/valdence-claude-skills/check-addenda --list     # also name the skills that read an addendum the project lacks
+```
+
+| Line | Meaning |
+|---|---|
+| `ok` | the addendum is read by the skill or agent of its name |
+| `orphan` | no skill or agent of this name, in the project's `.claude/` or the user's folders: rename the file after its skill, or remove it |
+| `unread` | the skill or agent exists but reads no addendum (a method skill, for instance) |
+| `stray` | a file of `.claude/skill-addenda/` that is not Markdown |
+| `none` | with `--list`: a skill or agent that reads an addendum the project does not have (information only) |
+
+An agent is known by the `name` of its frontmatter, as Claude Code knows it, not by its file name. The script exits 1
+when a line is a fault, so a project can run it in its own CI. `--skills DIR` and `--agents DIR` point it at other
+folders than `~/.claude/skills` and `~/.claude/agents`.
+
+`./check-addenda --repo` checks this repository instead: every skill and agent that names an addendum names its own,
+and every frontmatter `name` equals its folder's or its file's. The GitHub workflow `check-addenda` runs it, with the
+script's tests (`bash tests/check-addenda.sh`), at every push.
+
+**At the start of every session (optional).** With `--hook`, the script prints nothing when the project's addenda are
+read and a warning otherwise, and always exits 0; Claude Code adds a SessionStart hook's output to the session's
+context, so Claude reports the fault at the start of the session. It is not installed by `./setup`: add it to
+`~/.claude/settings.json` (every project; a project without `.claude/skill-addenda/` stays silent) or to a project's
+`.claude/settings.json`, with the path of your clone:
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          { "type": "command", "command": "bash /path/to/valdence-claude-skills/check-addenda --hook" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+The hook reads the project from `$CLAUDE_PROJECT_DIR`.
+
 ## The skills
 
 ### Build skills (Next.js / React / TypeScript)
@@ -160,6 +210,7 @@ addendum to start from and how to dispatch them.
 - Keep a `SKILL.md` under 20,000 characters (Claude Code re-attaches a skill cut there after a compaction): move the
   detail into files beside it that the skill names.
 - A build skill names no project: it begins with the addendum step above, and its examples use generic names.
+  `./check-addenda --repo` checks that it names its own addendum.
 - Check a name against Claude Code's built-in commands and skills before adding it.
 - Mobile skills (Expo / React Native) will be written with the first mobile project, once its stack is chosen.
 
