@@ -10,6 +10,7 @@ the skill reads first.
 - [The skills](#the-skills)
 - [The agents](#the-agents)
 - [Adding or changing a skill](#adding-or-changing-a-skill)
+- [License](#license)
 
 ## Install
 
@@ -144,3 +145,10 @@ They call their scripts by their installed path, `~/.claude/skills/<skill>/scrip
 - A build skill names no project: it begins with the addendum step above, and its examples use generic names.
 - Check a name against Claude Code's built-in commands and skills before adding it.
 - Mobile skills (Expo / React Native) will be written with the first mobile project, once its stack is chosen.
+
+## License
+
+MIT, copyright (c) 2026 Valdence Digital: see `LICENSE`. The ten method skills are derived from
+[superpowers](https://github.com/obra/superpowers) 7.0.2, copyright (c) 2025 Jesse Vincent, under the MIT License:
+each of their folders keeps its original `LICENSE`, and `THIRD_PARTY_NOTICES.md` lists them with the original
+notice. A copy or a fork of this repository keeps `LICENSE`, `THIRD_PARTY_NOTICES.md` and those `LICENSE` files.
