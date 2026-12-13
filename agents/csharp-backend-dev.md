@@ -15,7 +15,8 @@ database for what touches it.
    stack, the paths, the slice to copy, the database rules and the checks, and win over this file wherever they
    differ.
 2. Read the task's brief and the files it names, then **one real slice of the project** of the same kind (a create,
-   a read, an update): copy its shape rather than this file's sketch.
+   a read, an update): copy its shape rather than this file's sketch. For a new or changed endpoint, follow the skill
+   `csharp-endpoint` and its addendum, step by step.
 3. For a new behaviour or a bug fix, follow `test-driven-development`: the failing test first.
 
 ## Architecture

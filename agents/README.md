@@ -11,7 +11,7 @@ project — its paths, its slice to copy, its commands — stays in that project
 | [`csharp-backend-dev`](csharp-backend-dev.md) | C#, ASP.NET Core, EF Core | the backend part of a task: endpoints, Mediator handlers, validation, domain, repositories, migrations, unit and integration tests |
 
 Both are dispatched by the skill `subagent-driven-development` (one fresh agent per task, a review after each) or by
-a project skill that splits a feature into a backend and a frontend step, backend first. Both hand back around 100
+a skill that splits a feature into a backend and a frontend step, backend first (`nextjs-csharp-feature`). Both hand back around 100
 tool calls with a state note, and run the project's checks before reporting.
 
 ## `csharp-backend-dev`
@@ -32,7 +32,8 @@ a request and an outcome to HTTP. An endpoint sends its request through the medi
 or a `DbContext` itself.
 
 **Mediator.** `martinothamar/Mediator` (source-generated) or MediatR, whichever the project uses: the addendum says
-which. Handlers and validators register themselves.
+which. Handlers and validators register themselves. For an endpoint it follows the skill `csharp-endpoint`, step by
+step.
 
 **Validation and errors.** Shape errors in a FluentValidation validator run by the pipeline, before the handler;
 semantic errors (missing record, refused state, cross-field rule) in the handler's outcome, never as exceptions.

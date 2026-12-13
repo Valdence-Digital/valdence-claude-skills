@@ -1,8 +1,8 @@
 # valdence-claude-skills
 
 Claude Code skills and agents shared by every project of the machine: the method skills (plan, execute, review,
-debug), the build skills of Next.js projects — showcase sites, SaaS, admin areas — and the agents that implement the
-frontend (Next.js) and backend (C# / ASP.NET Core) parts of a task. A skill or an agent here holds the method only;
+debug), the build skills of Next.js projects — showcase sites, SaaS, admin areas — and of C# / ASP.NET Core back
+ends, and the agents that implement the frontend (Next.js) and backend (C#) parts of a task. A skill or an agent here holds the method only;
 what is proper to one project (its paths, helpers, guards, commands) stays in that project, in an **addendum** the
 skill reads first.
 
@@ -113,6 +113,17 @@ rest (next-intl, Better Auth, Prisma, a separate back end).
 
 `review-checklist` is not named `code-review`: Claude Code has its own `/code-review`, which a skill of the same name
 would hide.
+
+### Build skills (C# / ASP.NET Core back end)
+
+Written for a C# / ASP.NET Core API built as vertical slices under Clean Architecture rules (a Mediator request and
+handler per use case, FluentValidation, EF Core behind repositories, xUnit, Testcontainers). An addendum names the
+project's paths, its Mediator library and its checks.
+
+| Skill | Use it when | Covers |
+|---|---|---|
+| `csharp-endpoint` | adding or changing an endpoint | the slice folder; the request with the caller's id; shape validation; the handler and its outcome; business codes as problem details; the repository; the route; unit, integration and route tests |
+| `nextjs-csharp-feature` | a full-stack feature, Next.js front end on a C# back end | the contract first; the backend slice (`csharp-endpoint`); the Server Action and its server-side backend client; the component; translations; checks of both sides; `csharp-backend-dev` then `frontend-dev` |
 
 ### Method skills (any project)
 
