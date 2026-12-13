@@ -1,9 +1,10 @@
 # valdence-claude-skills
 
 Claude Code skills and agents shared by every project of the machine: the method skills (plan, execute, review,
-debug) and the build skills of Next.js projects — showcase sites, SaaS, admin areas. A skill here holds the method
-only; what is proper to one project (its paths, helpers, guards, commands) stays in that project, in an **addendum**
-the skill reads first.
+debug), the build skills of Next.js projects — showcase sites, SaaS, admin areas — and the agents that implement the
+frontend (Next.js) and backend (C# / ASP.NET Core) parts of a task. A skill or an agent here holds the method only;
+what is proper to one project (its paths, helpers, guards, commands) stays in that project, in an **addendum** the
+skill reads first.
 
 - [Install](#install)
 - [Project addenda](#project-addenda)
@@ -20,7 +21,7 @@ cd valdence-claude-skills
 ./setup
 ```
 
-`./setup` links each folder of `skills/` into `~/.claude/skills/` and each file of `agents/` into
+`./setup` links each folder of `skills/` into `~/.claude/skills/` and each agent file of `agents/` into
 `~/.claude/agents/`, where Claude Code reads user skills and agents. On Windows, run it from Git Bash: a skill becomes a
 junction (no administrator right, no developer mode); an agent becomes a symbolic link, which needs the developer
 mode — without it the file is copied, and `./setup` is run again after a pull that changed it. Elsewhere both are
@@ -132,7 +133,12 @@ They call their scripts by their installed path, `~/.claude/skills/<skill>/scrip
 
 | Agent | Role | Addendum |
 |---|---|---|
-| `frontend-dev` | implements the frontend part of a task (pages, components, Server Actions, forms, translations, tests); dispatched by `subagent-driven-development` or a project skill; hands back around 100 tool calls | `.claude/skill-addenda/frontend-dev.md` |
+| `frontend-dev` | implements the frontend part of a task in a Next.js / React project (pages, components, Server Actions, forms, translations, tests) | `.claude/skill-addenda/frontend-dev.md` |
+| `csharp-backend-dev` | implements the backend part of a task in a C# / ASP.NET Core project built as vertical slices under Clean Architecture rules (endpoints, Mediator handlers, validation, domain, EF Core, migrations), with its unit and integration tests | `.claude/skill-addenda/csharp-backend-dev.md` |
+
+Both are dispatched by `subagent-driven-development` or a project skill and hand back around 100 tool calls.
+[`agents/README.md`](agents/README.md) describes what each applies, the tests the backend agent delivers, an
+addendum to start from and how to dispatch them.
 
 ## Adding or changing a skill
 

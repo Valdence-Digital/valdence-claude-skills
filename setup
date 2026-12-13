@@ -3,7 +3,7 @@
 #
 # Every folder of skills/ is linked into ~/.claude/skills (or $CLAUDE_SKILLS_DIR):
 # a junction on Windows (no privilege needed), a symbolic link elsewhere. Every
-# file of agents/ is linked into ~/.claude/agents (or $CLAUDE_AGENTS_DIR): a
+# file of agents/ but its README.md is linked into ~/.claude/agents (or $CLAUDE_AGENTS_DIR): a
 # symbolic link (on Windows, it needs the developer mode; without it the file is
 # copied, and ./setup is run again after a pull that changed it). A `git pull`
 # then updates every project at once; run ./setup again only when a skill or an
@@ -119,6 +119,7 @@ if [ -d "$agents_source" ]; then
   for agent_path in "$agents_source"/*.md; do
     [ -f "$agent_path" ] || continue
     name="$(basename "$agent_path")"
+    [ "$name" = README.md ] && continue   # the folder's documentation, not an agent
     dest="$agents_target/$name"
     if [ "$mode" = uninstall ]; then
       if points_here "$dest"; then run rm "$dest"; echo "removed  agent ${name%.md}"; removed=$((removed + 1)); fi
