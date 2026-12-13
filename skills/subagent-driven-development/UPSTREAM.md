@@ -9,7 +9,9 @@
   merged up to 7.0.2 on 2026-12-13 from a clone of the repository (§ « Merging a future plugin version »). The
   plugin is no longer installed: this skill stands alone, and the sibling skills it names are the copies beside it
   under `~/.claude/skills/`. Until 2026-12-13 it lived in the Valinsight repository as `valinsight-sdd` (its git
-  history holds items 1-38); it is now global under its upstream name (item 39).
+  history holds items 1-38); it is now global under its upstream name (item 39), kept in the repository
+  `valdence-claude-skills` (`skills/subagent-driven-development/`) and linked into `~/.claude/skills/` by its
+  `./setup` (item 40).
 
 Everything not listed below is byte-identical to 7.0.2: `scripts/sdd-repo`, `scripts/sdd-workspace` and
 `scripts/review-package` included (`scripts/task-brief` differs by item 37). The scripts act on the repository of
@@ -251,26 +253,33 @@ re-reviews found no Important; the controller read up to 191 000 characters of h
     `CLAUDE.md` (a project's `CLAUDE.md` may add rules on top); `references/fresh-agents.md` and
     `references/minor-rounds.md` no longer say « this repository ». The rules themselves are unchanged: where this
     file says « `CLAUDE.md` », it means the Valinsight `CLAUDE.md` they were first written in.
+40. Kept in its own repository on 2026-12-13 (owner's decision): `valdence-claude-skills`, cloned anywhere (on the
+    owner's machine `C:\Github\valdence-claude-skills`), the ten skills under `skills/`. Its `./setup` links each
+    folder into `~/.claude/skills/` — a junction on Windows, a symbolic link elsewhere — so the installed paths the
+    skills name (`~/.claude/skills/subagent-driven-development/scripts/…`) are unchanged; `executing-plans/scripts`
+    reaches `../../subagent-driven-development/scripts` through the installed folder, so both skills are installed
+    together. The merge recipe below patches the repository, not `~/.claude/skills/`.
 
 ## Merging a future plugin version
 
 The plugin is no longer installed: both versions come from a clone of <https://github.com/obra/superpowers>, whose
 tags are `vX.Y.Z` (`git clone https://github.com/obra/superpowers <clone>`, or `git -C <clone> fetch --tags`).
-With OLD the base above and NEW the target:
+With OLD the base above, NEW the target and `<repo>` the clone of `valdence-claude-skills` (patch it there, then
+commit and push; the links of `~/.claude/skills/` show the result at once):
 
 ```
 git -C <clone> diff --no-renames vOLD vNEW -- skills/subagent-driven-development \
-  | patch -p3 --no-backup-if-mismatch -d ~/.claude/skills/subagent-driven-development
+  | patch -p3 --no-backup-if-mismatch -d <repo>/skills/subagent-driven-development
 ```
 
 (`-p3` strips `a/skills/subagent-driven-development/`; the diff carries the files the new version adds or removes;
 `--no-renames` keeps a moved file as a delete and an add, which `patch` applies; `--no-backup-if-mismatch` leaves no
 `.orig` beside the skill.) Read the release notes of every version in between first
 (`git -C <clone> show vNEW:RELEASE-NOTES.md`): they say why. Then look for rejects
-(`find ~/.claude/skills/subagent-driven-development -name '*.rej'`), resolve each against the list above, delete it, run the
+(`find <repo>/skills/subagent-driven-development -name '*.rej'`), resolve each against the list above, delete it, run the
 script checks (`task-brief` and `sdd-workspace` on a plan of `docs/superpowers/plans/` from the root of a repository,
 `sdd-workspace` from outside a repository: exit 2; `~/.claude/skills/executing-plans/scripts/task-start` on a plan;
 remove the workspaces they create under `.superpowers/sdd/`), check that `SKILL.md` stays under 20,000 bytes, and
 update the base of this file. The other skills copied from the plugin (`executing-plans`, `requesting-code-review`
-and the rest under `~/.claude/skills/`) come from the same clone: `executing-plans/scripts` calls this skill's
+and the rest under `<repo>/skills/`) come from the same clone: `executing-plans/scripts` calls this skill's
 scripts, so a change to their interface is merged in both.

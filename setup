@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Install the skills of this repository into Claude Code's user skills folder.
+#
+# Every folder of skills/ is linked into the target (default ~/.claude/skills,
+# or $CLAUDE_SKILLS_DIR): a junction on Windows (no privilege needed), a
+# symbolic link elsewhere. A `git pull` in this repository then updates every
+# project at once; run ./setup again only when a skill is added or removed.
+#
+# Usage:
+#   ./setup                 link every skill (replaces an older link of the same name)
+#   ./setup --copy          copy instead of linking (a machine where links are refused)
+#   ./setup --force         also replace a real folder of the same name (moved to <target>/.trash/)
+#   ./setup --uninstall     remove the links that point into this repository, and nothing else
+#   ./setup --target DIR    install into DIR instead of ~/.claude/skills
+#   ./setup --dry-run       print what would be done
+set -euo pipefail
+
+repo="$(cd "$(dirname "$0")" && pwd -P)"
+source_dir="$repo/skills"
+target="${CLAUDE_SKILLS_DIR:-$HOME/.claude/skills}"
+mode=link
+force=0
+dry=0
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --copy) mode=copy ;;
+    --force) force=1 ;;
+    --uninstall) mode=uninstall ;;
+    --target) shift; target="${1:?--target needs a folder}" ;;
+    --dry-run) dry=1 ;;
+    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "setup: unknown option $1 (see --help)" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) windows=1 ;;
+  *) windows=0 ;;
+esac
+
+# Run a command, or print it under --dry-run.
+run() {
+  if [ "$dry" -eq 1 ]; then echo "  would run: $*"; else "$@"; fi
+}
+
+# Link $1 (a folder of skills/) at $2.
+make_link() {
+  if [ "$windows" -eq 1 ]; then
+    # MSYS would rewrite /J into a path; cmd prints a localized line we do not need.
+    run env MSYS2_ARG_CONV_EXCL='*' cmd /c mklink /J "$(cygpath -w "$2")" "$(cygpath -w "$1")" > /dev/null
+  else
+    run ln -s "$1" "$2"
+  fi
+}
+
+# True when $1 is a link (symbolic link or junction) that points into this repository.
+points_here() {
+  [ -L "$1" ] || return 1
+  local dest
+  dest="$(cd "$1" 2> /dev/null && pwd -P)" || return 1
+  case "$dest" in "$source_dir"/*) return 0 ;; *) return 1 ;; esac
+}
+
+[ -d "$source_dir" ] || { echo "setup: $source_dir not found" >&2; exit 1; }
+run mkdir -p "$target"
+
+installed=0; skipped=0; removed=0
+for skill_path in "$source_dir"/*/; do
+  skill_path="${skill_path%/}"
+  name="$(basename "$skill_path")"
+  dest="$target/$name"
+  [ -f "$skill_path/SKILL.md" ] || continue
+
+  if [ "$mode" = uninstall ]; then
+    if points_here "$dest"; then run rm "$dest"; echo "removed  $name"; removed=$((removed + 1)); fi
+    continue
+  fi
+
+  if [ -L "$dest" ]; then
+    run rm "$dest"
+  elif [ -e "$dest" ]; then
+    if [ "$force" -eq 1 ]; then
+      run mkdir -p "$target/.trash"
+      run mv "$dest" "$target/.trash/$name.$(date +%Y%m%d%H%M%S)"
+    else
+      echo "skipped  $name: $dest is a real folder (--force moves it to $target/.trash/)" >&2
+      skipped=$((skipped + 1)); continue
+    fi
+  fi
+
+  if [ "$mode" = copy ]; then run cp -R "$skill_path" "$dest"; else make_link "$skill_path" "$dest"; fi
+  echo "$mode  $name"
+  installed=$((installed + 1))
+done
+
+if [ "$mode" = uninstall ]; then
+  echo "$removed link(s) removed from $target"
+else
+  echo "$installed skill(s) installed in $target ($mode), $skipped skipped"
+  echo "A session already open lists the skills it started with: open a new one."
+fi
+[ "$skipped" -eq 0 ]
