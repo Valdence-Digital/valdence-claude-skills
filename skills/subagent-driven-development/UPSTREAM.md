@@ -172,7 +172,7 @@ line saying so. Items 24 to 26 exist twice for historical reasons, in § « Gap-
 
 ### Owner's decisions of 2026-10-17 (after sub-lots 3.4 and 3.5)
 
-Measured on 37 tasks with `.superpowers/verification/agent-tokens.py` and the reviewers' final messages: the
+Measured on 37 tasks with `.agent-work/verification/agent-tokens.py` and the reviewers' final messages: the
 review loop was 60 % of the agents' cost; the 25 rounds after a Minor-only verdict cost 14 % of it, and their
 re-reviews found no Important; the controller read up to 191 000 characters of hand-over prompt a session.
 
@@ -277,9 +277,9 @@ git -C <clone> diff --no-renames vOLD vNEW -- skills/subagent-driven-development
 `.orig` beside the skill.) Read the release notes of every version in between first
 (`git -C <clone> show vNEW:RELEASE-NOTES.md`): they say why. Then look for rejects
 (`find <repo>/skills/subagent-driven-development -name '*.rej'`), resolve each against the list above, delete it, run the
-script checks (`task-brief` and `sdd-workspace` on a plan of `docs/superpowers/plans/` from the root of a repository,
+script checks (`task-brief` and `sdd-workspace` on a plan of `docs/agent-work/plans/` from the root of a repository,
 `sdd-workspace` from outside a repository: exit 2; `~/.claude/skills/executing-plans/scripts/task-start` on a plan;
-remove the workspaces they create under `.superpowers/sdd/`), check that `SKILL.md` stays under 20,000 bytes, and
+remove the workspaces they create under `.agent-work/sdd/`), check that `SKILL.md` stays under 20,000 bytes, and
 update the base of this file. The other skills copied from the plugin (`executing-plans`, `requesting-code-review`
 and the rest under `<repo>/skills/`) come from the same clone: `executing-plans/scripts` calls this skill's
 scripts, so a change to their interface is merged in both.

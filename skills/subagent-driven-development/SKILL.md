@@ -136,7 +136,7 @@ a ledger file, not only in todos.
 - Each plan owns a workspace: at skill start, run, from the root of the
   working tree you're executing in,
   `bash ~/.claude/skills/subagent-driven-development/scripts/sdd-workspace PLAN_FILE` — it prints the plan's git-ignored
-  directory (under `<repo-root>/.superpowers/sdd/`), home to
+  directory (under `<repo-root>/.agent-work/sdd/`), home to
   every artifact for THIS plan: ledger, briefs, reports, review packages.
   Another plan's directory is never yours to read or write. The scripts act
   on the repository of the current directory, take `-C DIR` (first) to act

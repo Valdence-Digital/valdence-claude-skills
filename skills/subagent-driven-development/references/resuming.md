@@ -13,7 +13,7 @@ HANDOVER; the round the line names says which review follows). A task whose
 completion line names a minor round still to verify hands that round to the
 next task's reviewer ([minor-rounds.md](minor-rounds.md)). A ledger whose
 first line names a different plan file — or a stray ledger at the old flat
-path `.superpowers/sdd/progress.md` — is another plan's progress: leave it
+path `.agent-work/sdd/progress.md` — is another plan's progress: leave it
 in place and start your own, fresh.
 
 A new session that starts here (the session boundary,

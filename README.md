@@ -182,7 +182,7 @@ folder; the plugin is no longer installed):
 
 - `subagent-driven-development` — execute a plan with one subagent per task, a review after each, a ledger, under
   five context-budget rules; every change from upstream and the merge procedure are in its `UPSTREAM.md`
-- `brainstorming` (writes the spec to `docs/superpowers/specs/`), `writing-plans` (`docs/superpowers/plans/`),
+- `brainstorming` (writes the spec to `docs/agent-work/specs/`), `writing-plans` (`docs/agent-work/plans/`),
   `executing-plans` (inline execution; its scripts call `subagent-driven-development/scripts`, so both are installed
   together)
 - `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `using-git-worktrees`,
