@@ -174,6 +174,8 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 
 **5. Proportion:** Compare the plan's length to the spec's. A plan several times longer than the spec it implements is a transcript of the program, not a plan. If code blocks are most of the document, replace bodies with signatures, test names and assertions, and check that each step is still unambiguous.
 
+**6. Existing code:** Every sentence that changes something that already exists ("append X to the DTO of route R", "add a parameter to method M", "a column on table T") makes a claim about the code as it is today. Open the file and check that claim. The type exists under that name. The route answers an object, not a bare array or a scalar. The method has the shape the plan assumes. The callers are the ones the plan names. Otherwise the implementer stops at the first file it opens. That happened on 2026-12-14: a plan appended a field to the responses of two routes that returned bare lists. The task-to-task comparison and the plan review could not see it, because no task contradicted another; only the code did. Where the code differs, settle the change in the plan: wrap the list in a named type, say which callers break and which task adapts them. Do not leave that decision to the implementer.
+
 If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task.
 
 ## Execution Handoff
